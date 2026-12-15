@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Akshar } from 'next/font/google';
-import "./globals.css";
-import { ThemeInit } from "../.flowbite-react/init";
+import "../globals.css";
+import { ThemeInit } from "../../.flowbite-react/init";
 
 // const inter = Inter({ subsets: ["latin"] });
 const inter = Inter({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800', '900'] });

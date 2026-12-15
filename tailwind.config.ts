@@ -1,6 +1,7 @@
 import type { Config } from "tailwindcss";
 import plugin from 'tailwindcss/plugin';
-const flowbiteReact = require("flowbite-react/plugin/tailwindcss");
+import flowbiteReact from "flowbite-react/plugin/tailwindcss";
+import flowbitePlugin from "flowbite/plugin";
 
 const config: Config = {
   content: [
@@ -19,20 +20,22 @@ const config: Config = {
           "conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))",
       },
       colors: {
-        'patcolor': '#27aae1', // Add a single custom color
-      
+        patcolor: '#27AAE1',
+        'patcolor-dark': '#1E8FC2',
+        ink: '#0F172A',
+        muted: '#475569',
+        surface: '#F8FAFC',
       },
     },
-   
-      fontFamily: {
-        // 'akshar': ['Akshar', 'sans-serif'],
-        sans: ['var(--font-akshar)', 'sans-serif'],
-    
-      }
+
+    fontFamily: {
+      // 'akshar': ['Akshar', 'sans-serif'],
+      sans: ['var(--font-akshar)', 'sans-serif'],
+    }
     
   },
   plugins: [
-     require("flowbite/plugin"),
+     flowbitePlugin,
         plugin(function ({addVariant}) {
         addVariant('progress-unfilled', ['&::-webkit-progress-bar', '&']);
         addVariant('progress-filled', ['&::-webkit-progress-value', '&::-moz-progress-bar', '&']);
