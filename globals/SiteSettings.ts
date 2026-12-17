@@ -42,14 +42,14 @@ export const SiteSettings: GlobalConfig = {
               type: 'array',
               required: true,
               minRows: 1,
-              maxRows: 3,
+              maxRows: 10,
               labels: {
                 singular: 'Role',
                 plural: 'Roles',
               },
               admin: {
                 description:
-                  'Fallback roles (used when Hero Animation Steps are empty). The hero animation supports up to three roles.',
+                  'Fallback roles (used when Hero Animation Steps are empty). Add one role per hero slide.',
               },
               fields: [
                 {
@@ -144,10 +144,10 @@ export const SiteSettings: GlobalConfig = {
                       name: 'textEnd',
                       type: 'text',
                       required: true,
-                      defaultValue: '+=200%',
+                      defaultValue: '+=1200%',
                       admin: {
                         description:
-                          'When the role text finishes changing (desktop). Example: "+=200%".',
+                          'Scroll distance over which the role types out (desktop). Larger = slower typewriter. Example: "+=1200%".',
                       },
                     },
                     {
@@ -168,7 +168,7 @@ export const SiteSettings: GlobalConfig = {
                     {
                       name: 'mobileTextEnd',
                       type: 'text',
-                      defaultValue: '+=200%',
+                      defaultValue: '+=1200%',
                       admin: { description: 'When the role text finishes changing (mobile).' },
                     },
                     {

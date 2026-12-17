@@ -10,6 +10,7 @@ import { Progress } from 'flowbite-react'
 
 import type {
   GalleryItemContent,
+  HeroAnimationStep,
   ProjectContent,
   SiteContent,
   SkillIcon,
@@ -72,6 +73,50 @@ function PillLogo() {
 	C153.9,46.7,148.8,51.8,142.5,51.8z"/>
     </svg>
   )
+}
+
+// GSAP resolves `+=N%` offsets against the *trigger element's own height*. The hero
+// steps are authored against a 6rem text line (~96px) on a 1080p viewport, while the
+// pin is based on a 100vh section. Normalize every desktop offset to viewport height so
+// the typewriter and image swaps keep identical proportions at 1080p/1440p/4K.
+const HERO_DESIGN_TEXT_HEIGHT = 96
+const HERO_DESIGN_VIEWPORT_HEIGHT = 1080
+const heroOffsetScale = HERO_DESIGN_TEXT_HEIGHT / HERO_DESIGN_VIEWPORT_HEIGHT
+
+function parseHeroOffset(value: string | null | undefined) {
+  const raw = String(value ?? '').trim()
+  const match = raw.match(/^([+-]?)=?\s*([0-9.]+)\s*(%|px|vh|vw)?$/i)
+  if (!match) return null
+  const number = parseFloat(match[2])
+  if (!Number.isFinite(number)) return null
+  return { sign: match[1], number, unit: match[3] }
+}
+
+function heroOffsetPx(value: string | null | undefined) {
+  const parsed = parseHeroOffset(value)
+  if (!parsed) return 0
+  const { sign, number, unit } = parsed
+  const px =
+    unit === '%'
+      ? number / 100 * heroOffsetScale * window.innerHeight
+      : unit === 'vh'
+        ? number * window.innerHeight / 100
+        : unit === 'vw'
+          ? number * window.innerWidth / 100
+          : number
+  return sign === '-' ? -px : px
+}
+
+function heroStepOffset(value: string | null | undefined) {
+  const raw = String(value ?? '').trim()
+  if (!parseHeroOffset(raw)) return raw || '+=0px'
+  const px = heroOffsetPx(raw)
+  return `${px < 0 ? '-=' : '+='}${Math.abs(px).toFixed(1)}px`
+}
+
+// Total scroll distance of a step's typewriter, from the shared text trigger.
+function heroStepEndPx(step: HeroAnimationStep) {
+  return heroOffsetPx(step.textStart) + heroOffsetPx(step.textEnd)
 }
 
 function galleryImageClass(layout: ProjectContent['layout'], size: GalleryItemContent['size']) {
@@ -181,19 +226,22 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
   const heroMobileRef = useRef<HTMLImageElement>(null)
 
   const roles = content.roles.length > 0 ? content.roles : ['Designer.', 'Web/API Dev.', 'Mobile Dev.']
-  const [roleOne, roleTwo, roleThree] = roles
-  const [heroOne, heroTwo, heroThree] = content.heroImages
+  const [heroOne] = content.heroImages
+  // One step per hero slide (or role). Additional slides added in the CMS get their
+  // own place in the timeline automatically instead of reusing the third step's values.
+  const stepCount = Math.max(roles.length, content.heroImages.length, 1)
   const heroSteps = content.heroAnimation.steps.length > 0
     ? content.heroAnimation.steps
-    : roles.map((label, index) => ({
-        label,
+    : Array.from({ length: stepCount }, (_, index) => ({
+        label: roles[index] ?? `Role ${index + 1}`,
         image: content.heroImages[index] ?? null,
-        textStart: index === 0 ? '+1000%' : index === 1 ? '+=3000%' : '+=4600%',
-        textEnd: index === 2 ? '+=50%' : '+=200%',
-        imageStart: index === 0 ? '+100%' : index === 1 ? '+=395%' : '+=4300%',
-        mobileTextStart: index === 0 ? '+1000%' : index === 1 ? '+=6000%' : '+=9000%',
-        mobileTextEnd: index === 1 ? '+=300%' : '+=200%',
-        mobileImageStart: index === 0 ? '+1000%' : index === 1 ? '+=6000%' : '+=8700%',
+        textStart: `+${1000 + index * 1800}%`,
+        // Longer spans = slower, more visible typewriter at every resolution.
+        textEnd: '+=1200%',
+        imageStart: `+${700 + index * 1800}%`,
+        mobileTextStart: `+${1000 + index * 4000}%`,
+        mobileTextEnd: '+=1200%',
+        mobileImageStart: `+${600 + index * 4000}%`,
       }))
 
   const [skillProgress, setSkillProgress] = useState<Record<string, number>>(() =>
@@ -252,13 +300,23 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
 
       // Desktop hero (md and up). Guard by viewport so hidden mobile DOM doesn't get pinned.
       mm.add('(min-width: 768px)', () => {
+        // Unpin shortly after the last slide finishes typing, so there is no long
+        // empty scroll gap before the Professional Skills section.
+        const heroPinEnd = () => {
+          const last = heroSteps[heroSteps.length - 1]
+          // .textKo sits at ~41% of the viewport (centered hero heading). Avoid measuring
+          // it live: while the pin is active its rect includes pin compensation.
+          const triggerTop = window.innerHeight * 0.41
+          return Math.max(heroStepEndPx(last) + triggerTop + heroOffsetPx('+=350%'), window.innerHeight * 2)
+        }
+
         gsap.from('.line-2', {
           scrollTrigger: {
             trigger: '.orange',
             scrub: true,
             pin: true,
             start: 'top top',
-            end: '+=1050%',
+            end: () => `+=${Math.round(heroPinEnd())}px`,
           },
           scaleX: 0,
           transformOrigin: 'left center',
@@ -271,9 +329,11 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
             trigger: '.greetext',
             scrub: true,
             start: 'top top',
+            // Give the intro typewriter real scroll distance so it reads as typing.
+            end: () => heroStepOffset('+=900%'),
           },
-          duration: 1500,
-          ease: 'slow',
+          duration: 1,
+          ease: 'none',
           text: content.introText,
           stagger: 1,
         })
@@ -409,10 +469,15 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
           // Step 1 text appears as the first role (replaces the initial empty text).
           if (index === 0) {
             gsap.to('.textKo', {
-              scrollTrigger: { trigger: '.textKo', scrub: true, start: step.textStart, end: step.textEnd },
-              duration: 0.01,
+              scrollTrigger: {
+                trigger: '.textKo',
+                scrub: true,
+                start: () => heroStepOffset(step.textStart),
+                end: () => heroStepOffset(step.textEnd),
+              },
+              duration: 1,
               text: ` ${step.label ?? ''}`,
-              ease: 'power2',
+              ease: 'none',
               stagger: 1,
             })
 
@@ -420,7 +485,7 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
             if (imageUrl) {
               ScrollTrigger.create({
                 trigger: '.textKo',
-                start: step.imageStart,
+                start: () => heroStepOffset(step.imageStart),
                 onEnter: () => setHeroSrc(heroDesktopRef.current, imageUrl),
                 onLeaveBack: () => {
                   // Don't force-show when user scrolled back to the very top (hero hidden zone).
@@ -437,10 +502,15 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
 
           // Text swap for this role.
           gsap.to('.textKo', {
-            scrollTrigger: { trigger: '.textKo', scrub: true, start: step.textStart, end: step.textEnd },
-            duration: 0.1,
+            scrollTrigger: {
+              trigger: '.textKo',
+              scrub: true,
+              start: () => heroStepOffset(step.textStart),
+              end: () => heroStepOffset(step.textEnd),
+            },
+            duration: 1,
             text: ` ${step.label ?? ''}`,
-            ease: index === heroSteps.length - 1 ? 'none' : 'power2',
+            ease: 'none',
             stagger: 1,
           })
 
@@ -448,7 +518,7 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
           if (imageUrl || prevImageUrl) {
             ScrollTrigger.create({
               trigger: '.textKo',
-              start: step.imageStart,
+              start: () => heroStepOffset(step.imageStart),
               onEnter: () => setHeroSrc(heroDesktopRef.current, imageUrl ?? prevImageUrl),
               onLeaveBack: () => {
                 if (heroIsVisible) setHeroSrc(heroDesktopRef.current, prevImageUrl)

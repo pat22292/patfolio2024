@@ -159,6 +159,7 @@ export interface Media {
   id: string;
   alt: string;
   caption?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -351,6 +352,7 @@ export interface UsersSelect<T extends boolean = true> {
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   caption?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -473,7 +475,7 @@ export interface SiteSetting {
    */
   introText: string;
   /**
-   * Fallback roles (used when Hero Animation Steps are empty). The hero animation supports up to three roles.
+   * Fallback roles (used when Hero Animation Steps are empty). Add one role per hero slide.
    */
   roles: {
     label: string;
@@ -520,7 +522,7 @@ export interface SiteSetting {
            */
           textStart: string;
           /**
-           * When the role text finishes changing (desktop). Example: "+=200%".
+           * Scroll distance over which the role types out (desktop). Larger = slower typewriter. Example: "+=1200%".
            */
           textEnd: string;
           /**

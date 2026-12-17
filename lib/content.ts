@@ -111,6 +111,19 @@ const fallbackTechnologies: TechnologyContent[] = fallbackTech.map(([file, name]
   alt: name,
 }))
 
+// Timeline defaults for any number of hero slides. Each slide gets its own slot; the
+// long textEnd spans are what make the typewriter readable instead of a quick swap.
+function heroStepDefaults(index: number) {
+  return {
+    textStart: `+${1000 + index * 1800}%`,
+    textEnd: '+=1200%',
+    imageStart: `+${700 + index * 1800}%`,
+    mobileTextStart: `+${1000 + index * 4000}%`,
+    mobileTextEnd: '+=1200%',
+    mobileImageStart: `+${600 + index * 4000}%`,
+  }
+}
+
 export const fallbackContent: SiteContent = {
   brandName: 'Patrick',
   logo: { url: '/file.svg', alt: 'Patrick logo', width: 50, height: 50 },
@@ -130,34 +143,19 @@ export const fallbackContent: SiteContent = {
       {
         label: 'Designer.',
         image: { url: fallbackHeroImage, alt: '3D character', width: 1000, height: 1000 },
-        textStart: '+1000%',
-        textEnd: '+=200%',
-        imageStart: '+100%',
-        mobileTextStart: '+1000%',
-        mobileTextEnd: '+=200%',
-        mobileImageStart: '+1000%',
+        ...heroStepDefaults(0),
       },
       {
         label: 'Web/API Developer.',
         image: { url: '/dev.svg', alt: 'Web development illustration', width: 1000, height: 1000 },
-        textStart: '+=3000%',
-        textEnd: '+=200%',
-        imageStart: '+=3000%',
-        mobileTextStart: '+=6000%',
-        mobileTextEnd: '+=300%',
-        mobileImageStart: '+=5800%',
+        ...heroStepDefaults(1),
       },
       {
         label: 'Mobile Developer.',
         image: { url: '/van-shadowed.svg', alt: 'Mobile development illustration', width: 1000, height: 1000 },
         // Show van-shadowed before the "Mobile Developer." text starts changing.
         // (desktop imageStart is relative to the .textKo trigger, same timeline as text)
-        textStart: '+=4600%',
-        textEnd: '+=50%',
-        imageStart: '+=4300%',
-        mobileTextStart: '+=9000%',
-        mobileTextEnd: '+=200%',
-        mobileImageStart: '+=8700%',
+        ...heroStepDefaults(2),
       },
     ],
   },
@@ -428,50 +426,39 @@ function mapHeroAnimation(settings: SiteSetting): HeroAnimationConfig {
     .map((step, index): HeroAnimationStep | null => {
       if (!step?.label) return null
       const image = toMedia((step as { image?: string | Media | null }).image)
-      const fallbackStep = fallback.steps[index] ?? fallback.steps[fallback.steps.length - 1]
+      const defaults = heroStepDefaults(index)
       return {
         label: step.label,
         image,
-        textStart: step.textStart || fallbackStep?.textStart || '+=0%',
-        textEnd: step.textEnd || fallbackStep?.textEnd || '+=200%',
-        imageStart: step.imageStart || fallbackStep?.imageStart || '+=0%',
-        mobileTextStart: step.mobileTextStart || fallbackStep?.mobileTextStart || '+1000%',
-        mobileTextEnd: step.mobileTextEnd || fallbackStep?.mobileTextEnd || '+=200%',
-        mobileImageStart:
-          (step as { mobileImageStart?: string | null }).mobileImageStart ||
-          fallbackStep?.mobileImageStart ||
-          '+=6000%',
+        textStart: step.textStart || defaults.textStart,
+        textEnd: step.textEnd || defaults.textEnd,
+        imageStart: step.imageStart || defaults.imageStart,
+        mobileTextStart: step.mobileTextStart || defaults.mobileTextStart,
+        mobileTextEnd: step.mobileTextEnd || defaults.mobileTextEnd,
+        mobileImageStart: (step as { mobileImageStart?: string | null }).mobileImageStart || defaults.mobileImageStart,
       }
     })
     .filter((step): step is HeroAnimationStep => step !== null)
 
   // If no CMS animation steps exist, build steps from legacy roles/images so older admin content still works.
+  const legacyCount = Math.max(legacyRoles.length, legacyImages.length)
   const baseSteps: HeroAnimationStep[] =
     mappedSteps.length > 0
       ? mappedSteps
-      : legacyRoles.length > 0
-        ? legacyRoles.map((label, index) => {
-            const fallbackStep = fallback.steps[index] ?? fallback.steps[fallback.steps.length - 1]
-            return {
-              label,
-              image: legacyImages[index] ?? fallbackStep?.image ?? fallbackContent.heroImages[index] ?? null,
-              textStart: fallbackStep?.textStart ?? '+=0%',
-              textEnd: fallbackStep?.textEnd ?? '+=200%',
-              imageStart: fallbackStep?.imageStart ?? '+=0%',
-              mobileTextStart: fallbackStep?.mobileTextStart ?? '+1000%',
-              mobileTextEnd: fallbackStep?.mobileTextEnd ?? '+=200%',
-              mobileImageStart: fallbackStep?.mobileImageStart ?? '+=6000%',
-            }
-          })
+      : legacyCount > 0
+        ? Array.from({ length: legacyCount }, (_, index) => ({
+            label: legacyRoles[index] ?? `Role ${index + 1}`,
+            image: legacyImages[index] ?? fallbackContent.heroImages[index] ?? null,
+            ...heroStepDefaults(index),
+          }))
         : fallback.steps
 
   const normalizedSteps = baseSteps.map((step, index) => {
-    const fallbackStep = fallback.steps[index]
-    const fallbackImage = legacyImages[index] ?? fallbackStep?.image ?? fallbackContent.heroImages[index] ?? null
+    const fallbackImage = legacyImages[index] ?? fallbackContent.heroImages[index] ?? null
     return {
       ...step,
       image: step.image ?? fallbackImage,
-      imageStart: step.imageStart || fallbackStep?.imageStart || '+=0%',
+      imageStart: step.imageStart || heroStepDefaults(index).imageStart,
     }
   })
 
