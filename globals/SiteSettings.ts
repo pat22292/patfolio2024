@@ -68,7 +68,31 @@ export const SiteSettings: GlobalConfig = {
               },
               admin: {
                 description:
-                  'Fallback images swapped in as the hero scrolls (used when Hero Animation Steps are empty).',
+                  'Fallback desktop images swapped in as the hero scrolls (used when Hero Animation Steps are empty).',
+              },
+              fields: [
+                {
+                  name: 'image',
+                  type: 'upload',
+                  relationTo: 'media',
+                  required: true,
+                },
+                {
+                  name: 'alt',
+                  type: 'text',
+                },
+              ],
+            },
+            {
+              name: 'heroImagesMobile',
+              type: 'array',
+              labels: {
+                singular: 'Mobile hero image',
+                plural: 'Mobile hero images',
+              },
+              admin: {
+                description:
+                  'Optional mobile-optimized hero images (smaller/lighter). Used on phones instead of the desktop hero images to improve performance. Falls back to the desktop hero image when empty.',
               },
               fields: [
                 {
@@ -124,7 +148,16 @@ export const SiteSettings: GlobalConfig = {
                       name: 'image',
                       type: 'upload',
                       relationTo: 'media',
-                      admin: { description: 'Image to show for this step (optional for first step if using initial image).' },
+                      admin: { description: 'Desktop image to show for this step (optional for first step if using initial image).' },
+                    },
+                    {
+                      name: 'mobileImage',
+                      type: 'upload',
+                      relationTo: 'media',
+                      admin: {
+                        description:
+                          'Optional mobile-optimized image for this step (recommended: smaller dimensions/file size). Used on phones for smoother performance.',
+                      },
                     },
                     {
                       name: 'alt',

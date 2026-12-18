@@ -58,6 +58,7 @@ export type ProjectContent = {
 export type HeroAnimationStep = {
   label: string
   image: MediaContent | null
+  mobileImage: MediaContent | null
   textStart: string
   textEnd: string
   imageStart: string
@@ -80,6 +81,7 @@ export type SiteContent = {
   introText: string
   roles: string[]
   heroImages: MediaContent[]
+  heroImagesMobile: MediaContent[]
   heroAnimation: HeroAnimationConfig
   backgroundImage: MediaContent | null
   scrollAnimation: string
@@ -135,6 +137,7 @@ export const fallbackContent: SiteContent = {
     { url: '/dev.svg', alt: 'Web development illustration', width: 1000, height: 1000 },
     { url: '/van-shadowed.svg', alt: 'Mobile development illustration', width: 1000, height: 1000 },
   ],
+  heroImagesMobile: [],
   heroAnimation: {
     fadeInStart: '+100%',
     fadeInEnd: '+=250%',
@@ -143,16 +146,19 @@ export const fallbackContent: SiteContent = {
       {
         label: 'Designer.',
         image: { url: fallbackHeroImage, alt: '3D character', width: 1000, height: 1000 },
+        mobileImage: null,
         ...heroStepDefaults(0),
       },
       {
         label: 'Web/API Developer.',
         image: { url: '/dev.svg', alt: 'Web development illustration', width: 1000, height: 1000 },
+        mobileImage: null,
         ...heroStepDefaults(1),
       },
       {
         label: 'Mobile Developer.',
         image: { url: '/van-shadowed.svg', alt: 'Mobile development illustration', width: 1000, height: 1000 },
+        mobileImage: null,
         // Show van-shadowed before the "Mobile Developer." text starts changing.
         // (desktop imageStart is relative to the .textKo trigger, same timeline as text)
         ...heroStepDefaults(2),
@@ -420,28 +426,34 @@ function mapHeroAnimation(settings: SiteSetting): HeroAnimationConfig {
   const legacyImages = (settings.heroImages ?? [])
     .map((heroImage) => toMedia(heroImage.image))
     .filter((image): image is MediaContent => image !== null)
+  const legacyImagesMobile = ((settings as { heroImagesMobile?: { image?: string | Media | null }[] | null }).heroImagesMobile ?? [])
+    .map((heroImage) => toMedia(heroImage.image))
+    .filter((image): image is MediaContent => image !== null)
   const legacyRoles = (settings.roles ?? []).map((r) => r.label).filter(Boolean)
 
   const mappedSteps = rawSteps
     .map((step, index): HeroAnimationStep | null => {
       if (!step?.label) return null
-      const image = toMedia((step as { image?: string | Media | null }).image)
+      const stepAny = step as { image?: string | Media | null; mobileImage?: string | Media | null; mobileImageStart?: string | null }
+      const image = toMedia(stepAny.image)
+      const mobileImage = toMedia(stepAny.mobileImage)
       const defaults = heroStepDefaults(index)
       return {
         label: step.label,
         image,
+        mobileImage,
         textStart: step.textStart || defaults.textStart,
         textEnd: step.textEnd || defaults.textEnd,
         imageStart: step.imageStart || defaults.imageStart,
         mobileTextStart: step.mobileTextStart || defaults.mobileTextStart,
         mobileTextEnd: step.mobileTextEnd || defaults.mobileTextEnd,
-        mobileImageStart: (step as { mobileImageStart?: string | null }).mobileImageStart || defaults.mobileImageStart,
+        mobileImageStart: stepAny.mobileImageStart || defaults.mobileImageStart,
       }
     })
     .filter((step): step is HeroAnimationStep => step !== null)
 
   // If no CMS animation steps exist, build steps from legacy roles/images so older admin content still works.
-  const legacyCount = Math.max(legacyRoles.length, legacyImages.length)
+  const legacyCount = Math.max(legacyRoles.length, legacyImages.length, legacyImagesMobile.length)
   const baseSteps: HeroAnimationStep[] =
     mappedSteps.length > 0
       ? mappedSteps
@@ -449,15 +461,18 @@ function mapHeroAnimation(settings: SiteSetting): HeroAnimationConfig {
         ? Array.from({ length: legacyCount }, (_, index) => ({
             label: legacyRoles[index] ?? `Role ${index + 1}`,
             image: legacyImages[index] ?? fallbackContent.heroImages[index] ?? null,
+            mobileImage: legacyImagesMobile[index] ?? null,
             ...heroStepDefaults(index),
           }))
         : fallback.steps
 
   const normalizedSteps = baseSteps.map((step, index) => {
     const fallbackImage = legacyImages[index] ?? fallbackContent.heroImages[index] ?? null
+    const fallbackMobileImage = legacyImagesMobile[index] ?? null
     return {
       ...step,
       image: step.image ?? fallbackImage,
+      mobileImage: step.mobileImage ?? fallbackMobileImage,
       imageStart: step.imageStart || heroStepDefaults(index).imageStart,
     }
   })
@@ -478,6 +493,9 @@ function mapSiteContent(
   const heroImages = (settings.heroImages ?? [])
     .map((heroImage) => toMedia(heroImage.image))
     .filter((image): image is MediaContent => image !== null)
+  const heroImagesMobile = ((settings as { heroImagesMobile?: { image?: string | Media | null }[] | null }).heroImagesMobile ?? [])
+    .map((heroImage) => toMedia(heroImage.image))
+    .filter((image): image is MediaContent => image !== null)
 
   const mappedSkills = skills.map(mapSkill)
   const mappedProjects = projects
@@ -488,6 +506,9 @@ function mapSiteContent(
   const rolesFromSteps = heroAnimation.steps.map((s) => s.label).filter(Boolean)
   const heroImagesFromSteps = heroAnimation.steps
     .map((s) => s.image)
+    .filter((img): img is MediaContent => img !== null)
+  const heroImagesMobileFromSteps = heroAnimation.steps
+    .map((s) => s.mobileImage)
     .filter((img): img is MediaContent => img !== null)
 
   return {
@@ -507,6 +528,12 @@ function mapSiteContent(
         : heroImages.length > 0
           ? heroImages
           : fallbackContent.heroImages,
+    heroImagesMobile:
+      heroImagesMobileFromSteps.length > 0
+        ? heroImagesMobileFromSteps
+        : heroImagesMobile.length > 0
+          ? heroImagesMobile
+          : fallbackContent.heroImagesMobile,
     heroAnimation,
     backgroundImage: toMedia(settings.backgroundImage) ?? fallbackContent.backgroundImage,
     scrollAnimation: settings.scrollAnimation || fallbackContent.scrollAnimation,

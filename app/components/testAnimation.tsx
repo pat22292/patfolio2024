@@ -121,59 +121,66 @@ function heroStepEndPx(step: HeroAnimationStep) {
 
 function galleryImageClass(layout: ProjectContent['layout'], size: GalleryItemContent['size']) {
   if (layout === 'wide') {
-    return size === 'small' ? 'sm:w-[500px] w-[300px]' : 'sm:w-[800px] w-[400px]'
+    return size === 'small'
+      ? 'max-h-[42svh] sm:max-h-[60vh]'
+      : 'max-h-[52svh] sm:max-h-[72vh]'
   }
 
-  return size === 'small' ? 'sm:w-[300px] w-[200px]' : 'sm:w-[1000px] w-[500px]'
+  return size === 'small'
+    ? 'max-h-[40svh] sm:max-h-[56vh]'
+    : 'max-h-[52svh] sm:max-h-[72vh]'
 }
 
 function ProjectSection({ project }: { project: ProjectContent }) {
   const isWide = project.layout === 'wide'
 
   return (
-    <section className="w-full overflow-hidden px-4 py-10 text-center">
-      <div className={`mx-auto flex w-full max-w-4xl flex-col items-center ${isWide ? '' : ''}`}>
+    <section className="w-full overflow-hidden px-4 py-10 text-center sm:py-14">
+      <div className="mx-auto flex w-full max-w-4xl flex-col items-center">
         <p className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-patcolor">Featured Work</p>
-        <h2 className='mx-auto w-full max-w-4xl font-akshar text-3xl font-extrabold text-ink sm:text-6xl'>{project.title}</h2>
-        <p className='mx-auto w-full max-w-3xl pt-8 text-center font-akshar text-lg leading-relaxed text-slate-600 sm:pt-10 sm:text-2xl'>{project.description}</p>
+        <h2 className='mx-auto w-full max-w-4xl text-balance font-akshar text-3xl font-extrabold leading-tight text-ink sm:text-6xl'>{project.title}</h2>
+        <p className='mx-auto w-full max-w-3xl pt-6 text-center font-akshar text-base leading-relaxed text-slate-600 sm:pt-10 sm:text-2xl'>{project.description}</p>
       </div>
 
       {project.technologies.length > 0 ? (
-        <div className='grid origin-center grid-cols-2 items-center gap-3 px-10 opacity-80 sm:mx-auto sm:flex sm:max-w-max sm:gap-4 sm:px-6 lg:px-8'>
+        <div className='mt-6 grid origin-center grid-cols-2 items-center gap-3 px-4 opacity-90 sm:mx-auto sm:flex sm:max-w-max sm:flex-wrap sm:justify-center sm:gap-4 sm:px-6 lg:px-8'>
           {project.technologies.map((technology) => (
             <Image
               key={`${project.id}-${technology.name}`}
               src={technology.url}
               width={200}
               height={200}
-              quality={100}
+              sizes="(max-width: 640px) 40vw, 160px"
               alt={technology.alt || technology.name}
-              className="opacity-60 grayscale transition duration-300 hover:opacity-100 hover:grayscale-0"
+              className="mx-auto h-auto w-full max-w-[140px] opacity-70 grayscale transition duration-300 hover:opacity-100 hover:grayscale-0 sm:max-w-[160px]"
             />
           ))}
         </div>
       ) : null}
 
-      <div className={`${isWide ? 'carousel' : 'carousel2'}   ${isWide ? 'sm:w-[4000px] w-[2000px]' : 'sm:w-[1700px] w-[900px]'}  flex flex-nowrap overflow-hidden justify-evenly h-screen`}>
-        {project.gallery.map((item) => (
-          <div
-            key={item.id}
-            className={`panelo  ${item.size === 'large' ? (isWide ? 'w-[600px]' : 'w-[600px]') : 'w-[400px]'}   flex items-center justify-center text-4xl overflow-hidden`}
-          >
-            <Image
-              src={item.url}
-              width={item.width}
-              height={item.height}
-              quality={100}
-              alt={item.alt}
-              className={` ${galleryImageClass(project.layout, item.size)}  absolute  `}
-            />
-          </div>
-        ))}
+      <div className="project-gallery mt-6 overflow-hidden rounded-2xl">
+        <div className={`${isWide ? 'carousel' : 'carousel2'} flex h-[58svh] min-h-[360px] w-max flex-nowrap items-center gap-4 px-4 will-change-transform sm:h-[78vh] sm:min-h-[560px] sm:gap-8 sm:px-8`}>
+          {project.gallery.map((item) => (
+            <div
+              key={item.id}
+              className={`panelo ${item.size === 'large' ? 'w-[78vw] sm:w-[min(72vw,900px)]' : 'w-[62vw] sm:w-[min(42vw,420px)]'} flex h-full shrink-0 items-center justify-center`}
+            >
+              <Image
+                src={item.url}
+                width={item.width}
+                height={item.height}
+                sizes={item.size === 'large' ? '(max-width: 640px) 80vw, 72vw' : '(max-width: 640px) 64vw, 42vw'}
+                alt={item.alt}
+                className={`${galleryImageClass(project.layout, item.size)} h-auto w-auto max-w-full object-contain`}
+                loading="lazy"
+              />
+            </div>
+          ))}
+        </div>
       </div>
 
       {project.cta.url ? (
-        <div className={project.cta.variant === 'pill' ? 'flex items-center justify-center pb-64 z-50' : 'flex items-center justify-center  '}>
+        <div className={project.cta.variant === 'pill' ? 'z-20 flex items-center justify-center pb-24 sm:pb-64' : 'z-20 flex items-center justify-center px-2'}>
           <a href={project.cta.url}
             target="_blank" rel="noopener noreferrer">
             {project.cta.variant === 'logo' ? (
@@ -184,26 +191,26 @@ function ProjectSection({ project }: { project: ProjectContent }) {
                       src={project.cta.logoUrl}
                       width={200}
                       height={200}
-                      quality={100}
+                      sizes="(max-width: 640px) 60vw, 200px"
                       alt={project.cta.logoAlt || project.title}
-                      className=" z-50  "
+                      className="z-20 h-auto w-full max-w-[180px] sm:max-w-[200px]"
                     />
                   ) : null}
                 </div>
                 {project.cta.note ? (
-                  <p className='p-10 font-akshar text-base text-slate-600 sm:text-lg'>{project.cta.note}</p>
+                  <p className='mx-auto max-w-sm p-6 font-akshar text-sm leading-relaxed text-slate-600 sm:max-w-none sm:p-10 sm:text-lg'>{project.cta.note}</p>
                 ) : null}
               </>
             ) : (
-              <div className='flex items-center justify-center rounded-full bg-slate-900 px-5 py-2 shadow-sm transition hover:bg-slate-800'>
+              <div className='flex items-center justify-center rounded-full bg-slate-900 px-5 py-3 shadow-sm transition hover:bg-slate-800'>
                 {project.cta.logoUrl ? (
                   <Image
                     src={project.cta.logoUrl}
                     width={112}
                     height={56}
-                    quality={100}
+                    sizes="112px"
                     alt={project.cta.logoAlt || project.title}
-                    className=" mr-4 h-14 w-28 text-white  "
+                    className="mr-3 h-10 w-20 object-contain text-white sm:mr-4 sm:h-14 sm:w-28"
                   />
                 ) : (
                   <PillLogo />
@@ -227,14 +234,16 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
 
   const roles = content.roles.length > 0 ? content.roles : ['Designer.', 'Web/API Dev.', 'Mobile Dev.']
   const [heroOne] = content.heroImages
+  const [heroOneMobile] = content.heroImagesMobile
   // One step per hero slide (or role). Additional slides added in the CMS get their
   // own place in the timeline automatically instead of reusing the third step's values.
-  const stepCount = Math.max(roles.length, content.heroImages.length, 1)
+  const stepCount = Math.max(roles.length, content.heroImages.length, content.heroImagesMobile.length, 1)
   const heroSteps = content.heroAnimation.steps.length > 0
     ? content.heroAnimation.steps
     : Array.from({ length: stepCount }, (_, index) => ({
         label: roles[index] ?? `Role ${index + 1}`,
         image: content.heroImages[index] ?? null,
+        mobileImage: content.heroImagesMobile[index] ?? null,
         textStart: `+${1000 + index * 1800}%`,
         // Longer spans = slower, more visible typewriter at every resolution.
         textEnd: '+=1200%',
@@ -244,14 +253,7 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
         mobileImageStart: `+${600 + index * 4000}%`,
       }))
 
-  const [skillProgress, setSkillProgress] = useState<Record<string, number>>(() =>
-    Object.fromEntries(content.skills.flatMap((skill) => skill.items.map((item) => [item.id, 0]))),
-  )
-
-  useEffect(() => {
-    // Reset when content changes (e.g. CMS updates) so bars animate to new values.
-    setSkillProgress(Object.fromEntries(content.skills.flatMap((skill) => skill.items.map((item) => [item.id, 0]))))
-  }, [content.skills])
+  const [skillProgress, setSkillProgress] = useState<Record<string, number>>({})
 
   const handleHeroImgError = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget
@@ -264,22 +266,36 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
     else img.src = '/heroes/3d3.svg'
   }
 
-  // GSAP swaps the desktop hero image src during scroll. Preload the variants so
-  // the transitions don't stall on network fetches (especially large CMS SVGs).
+  // GSAP swaps hero image src during scroll. Preload only the variants relevant to the current viewport.
   useEffect(() => {
-    for (const image of content.heroImages) {
-      if (!image?.url) continue
-      const img = new window.Image()
-      img.src = image.url
+    const isMobile = window.matchMedia('(max-width: 767px)').matches
+    const urls = new Set<string>()
+    const steps = content.heroAnimation.steps ?? []
+    if (isMobile) {
+      for (const image of content.heroImagesMobile) if (image?.url) urls.add(image.url)
+      for (const step of steps) if (step.mobileImage?.url) urls.add(step.mobileImage.url)
+      // Fallback to desktop hero images when no mobile-specific image exists.
+      if (urls.size === 0) {
+        for (const image of content.heroImages) if (image?.url) urls.add(image.url)
+        for (const step of steps) if (step.image?.url) urls.add(step.image.url)
+      }
+    } else {
+      for (const image of content.heroImages) if (image?.url) urls.add(image.url)
+      for (const step of steps) if (step.image?.url) urls.add(step.image.url)
     }
-  }, [content.heroImages])
+    for (const url of urls) {
+      const img = new window.Image()
+      img.decoding = 'async'
+      img.src = url
+    }
+  }, [content])
 
   useEffect(() => {
-    const url = heroOne?.url
-    if (!url) return
-    if (heroDesktopRef.current) heroDesktopRef.current.setAttribute('src', url)
-    if (heroMobileRef.current) heroMobileRef.current.setAttribute('src', url)
-  }, [heroOne?.url])
+    const desktopUrl = heroOne?.url
+    if (desktopUrl && heroDesktopRef.current) heroDesktopRef.current.setAttribute('src', desktopUrl)
+    const mobileUrl = heroOneMobile?.url ?? heroOne?.url
+    if (mobileUrl && heroMobileRef.current) heroMobileRef.current.setAttribute('src', mobileUrl)
+  }, [heroOne?.url, heroOneMobile?.url])
 
   // Layout/asset changes can shift scroll distances; refresh once assets settle.
   useEffect(() => {
@@ -530,20 +546,28 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
           }
         })
 
-        // Animate skill progress bars when the skills section enters/leaves viewport.
-        const progressItems = content.skills.flatMap((skill) =>
-          skill.items.map((item) => ({
-            id: item.id,
-            value: Math.max(0, Math.min(100, item.value)),
-          })),
-        )
+      })
 
+      // Animate skill progress bars when the skills section enters/leaves viewport (all viewports).
+      const progressItems = content.skills.flatMap((skill) =>
+        skill.items.map((item) => ({
+          id: item.id,
+          value: Math.max(0, Math.min(100, item.value)),
+        })),
+      )
+
+      // Reset bars before (re)building the animation so it always visibly fills.
+      setSkillProgress(Object.fromEntries(progressItems.map((item) => [item.id, 0])))
+
+      if (progressItems.length > 0) {
         const progressTl = gsap.timeline({
           scrollTrigger: {
             trigger: '.professionalSec',
-            start: 'top 75%',
-            end: 'bottom 20%',
-            toggleActions: 'play reverse play reverse', // replay on scroll up/down
+            start: 'top 85%',
+            end: 'bottom 10%',
+            toggleActions: 'play reverse play reverse',
+            invalidateOnRefresh: true,
+            refreshPriority: -1,
           },
         })
 
@@ -554,33 +578,48 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
             { val: 0 },
             {
               val: item.value,
-              duration: 0.9,
+              duration: 0.8,
               ease: 'power2.out',
               onUpdate: () => {
                 const rounded = Math.round(proxy.val)
                 setSkillProgress((prev) => (prev[item.id] === rounded ? prev : { ...prev, [item.id]: rounded }))
               },
+              onComplete: () => {
+                setSkillProgress((prev) => ({ ...prev, [item.id]: item.value }))
+              },
+              onReverseComplete: () => {
+                setSkillProgress((prev) => ({ ...prev, [item.id]: 0 }))
+              },
             },
-            index * 0.08, // stagger
+            index * 0.06, // stagger
           )
         })
-      })
+      }
 
       // Mobile hero (below md). Runs only on small viewports to avoid pinning hidden desktop DOM.
       mm.add('(max-width: 767px)', () => {
-        gsap.from('.line-2SM', {
+        // Hold the hero pinned long enough for every role slide to play.
+        const mobilePinDistance = () =>
+          Math.max(
+            Math.round(window.innerHeight * (1.2 + heroSteps.length * 0.9)),
+            Math.round(window.innerHeight * (0.6 + heroSteps.length * 0.9)),
+          )
+
+        const mobileTl = gsap.timeline({
           scrollTrigger: {
             trigger: '.orangeSM',
-            scrub: true,
             pin: true,
-            start: 'center center',
-            end: '+=1100%',
+            pinSpacing: true,
+            start: 'top top',
+            end: () => `+=${mobilePinDistance()}`,
+            scrub: 0.5,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
           },
-          scaleX: 0,
-          transformOrigin: 'left center',
-          ease: 'none',
-          stagger: 1,
         })
+
+        // Keep a subtle progress cue during the pinned sequence.
+        mobileTl.fromTo('.line-2SM', { scaleX: 0 }, { scaleX: 1, transformOrigin: 'left center', ease: 'none', duration: Math.max(1, heroSteps.length) }, 0)
 
         const setMobileHeroSrc = (url?: string | null) => {
           if (!url || !heroMobileRef.current) return
@@ -608,64 +647,74 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
 
         heroSteps.forEach((step, index) => {
           const prev = heroSteps[index - 1]
-          const prevImageUrl = prev?.image?.url ?? heroOne?.url ?? null
-          const imageUrl = step.image?.url ?? null
+          const prevImageUrl = prev?.mobileImage?.url ?? prev?.image?.url ?? heroOneMobile?.url ?? heroOne?.url ?? null
+          const imageUrl = step.mobileImage?.url ?? step.image?.url ?? null
+          const segmentStart = index
+          const textEnd = index + 0.72
 
-          gsap.to('.textKoSM', {
-            scrollTrigger: { trigger: '.textKoSM', scrub: true, start: step.mobileTextStart, end: step.mobileTextEnd },
-            duration: 2,
-            text: ` ${step.label ?? ''}`,
-            ease: index === heroSteps.length - 1 ? 'none' : 'power2',
-          })
-
-          if (index === 0) {
-            if (imageUrl) setMobileHeroSrc(imageUrl)
-            return
+          // Change image at the start of each segment (including first), reversible on scroll up.
+          mobileTl.call(
+            () => { if (imageUrl || prevImageUrl) setMobileHeroSrc((imageUrl ?? prevImageUrl) || undefined) },
+            [],
+            segmentStart,
+          )
+          if (index > 0) {
+            mobileTl.call(
+              () => { if (prevImageUrl || imageUrl) setMobileHeroSrc((prevImageUrl ?? imageUrl) || undefined) },
+              [],
+              segmentStart - 0.001,
+            )
           }
 
-          if (imageUrl || prevImageUrl) {
-            ScrollTrigger.create({
-              trigger: '.textKoSM',
-              start: step.mobileImageStart,
-              onEnter: () => setMobileHeroSrc(imageUrl ?? prevImageUrl),
-              onLeaveBack: () => setMobileHeroSrc(prevImageUrl),
-            })
-          }
+          // Type/replace the role text during this segment.
+          mobileTl.to(
+            '.textKoSM',
+            {
+              duration: 0.72,
+              text: ` ${step.label ?? ''}`,
+              ease: 'none',
+              overwrite: 'auto',
+            },
+            segmentStart + 0.05,
+          )
+
+          // Hold the completed text briefly so the user can read it before next slide/unpin.
+          mobileTl.to({}, { duration: Math.max(0.2, textEnd - (segmentStart + 0.05)) }, segmentStart + 0.05)
         })
+
+        // Extra hold after the last slide before the section unpins.
+        mobileTl.to({}, { duration: 0.6 })
       })
 
-      const tlCarousel = gsap.timeline({
-        scrollTrigger: {
-          trigger: ".carousel",
-          scrub: true,
-          pin: true,
-          start: "top top",
-          end: "150%"
-        },
-        ease: "slow",
-      });
-      tlCarousel.from(".carousel", { translateX: "-70%", duration: 500, stagger: 1 }, 1)
-        .to(".carousel", { translateX: 0, duration: 500, stagger: 1 }, 1);
+      const galleries = gsap.utils.toArray<HTMLElement>('.project-gallery')
+      galleries.forEach((gallery) => {
+        const track = gallery.querySelector<HTMLElement>('.carousel, .carousel2')
+        if (!track) return
 
-      const tlCarousel2 = gsap.timeline({
-        scrollTrigger: {
-          trigger: ".carousel2",
-          scrub: true,
-          pin: true,
-          start: "top top",
-          end: "150%"
-        },
-        ease: "slow",
-      });
+        const getDistance = () => Math.max(0, track.scrollWidth - gallery.clientWidth)
+        if (getDistance() <= 8) return
 
-      if (ScrollTrigger.isTouch === 1) {
-        tlCarousel2.from(".carousel2", { translateX: "+100%", duration: 500, stagger: 1 }, 1)
-          .to(".carousel2", { translateX: "-58%", duration: 500, stagger: 1 }, 1);
-      }
-      else {
-        tlCarousel2.from(".carousel2", { translateX: "+70%", duration: 500, stagger: 1 }, 1)
-          .to(".carousel2", { translateX: 0, duration: 500, stagger: 1 }, 1);
-      }
+        gsap.fromTo(
+          track,
+          { x: 0 },
+          {
+            x: () => -getDistance(),
+            ease: 'none',
+            overwrite: 'auto',
+            scrollTrigger: {
+              trigger: gallery,
+              pin: true,
+              pinSpacing: true,
+              scrub: 1,
+              start: 'top top+=8%',
+              end: () => `+=${Math.max(window.innerHeight * 0.9, Math.round(getDistance() * 1.1))}`,
+              anticipatePin: 1,
+              invalidateOnRefresh: true,
+              fastScrollEnd: true,
+            },
+          },
+        )
+      })
 
       return () => mm.revert()
     },
@@ -713,33 +762,35 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
           </div>
         </section>
 
-        <section className="panel row orangeSM h-screen text-ink md:hidden">
+        <section className="panel row orangeSM min-h-[100svh] overflow-x-hidden px-4 pt-20 text-ink md:hidden">
 
-          <div className='place-items-center content-center text-center'>
-            {heroOne ? (
+          <div className='mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-md flex-col items-center justify-center pb-8 text-center'>
+            {(heroOneMobile ?? heroOne) ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 ref={heroMobileRef}
-                src={heroOne.url}
-                width={heroOne.width ?? 1000}
-                height={heroOne.height ?? 1000}
-                alt={heroOne.alt || 'Hero image'}
-                className="my-image-mobile h-auto w-96 opacity-100"
+                src={(heroOneMobile ?? heroOne)!.url}
+                width={(heroOneMobile ?? heroOne)!.width ?? 1000}
+                height={(heroOneMobile ?? heroOne)!.height ?? 1000}
+                alt={(heroOneMobile ?? heroOne)!.alt || 'Hero image'}
+                className="my-image-mobile h-auto max-h-[46svh] w-full max-w-[19rem] object-contain opacity-100"
                 decoding="async"
                 loading="eager"
+                fetchPriority="high"
                 onError={handleHeroImgError}
               />
             ) : null}
-            <span className="line line-2SM col-span-1 h-screen  "></span>
-            <div className='text-ink'>
+            <span className="line line-2SM col-span-1 h-0" aria-hidden="true"></span>
+            <div className='mt-5 w-full px-1 text-ink'>
 
               <div className='col-span-1 flex items-center justify-center text-center md:col-span-1'>
               </div>
 
-              <h1 className='inline-block text-5xl font-extrabold text-ink drop-shadow-sm md:hidden'>
-                <span className="textKoSMFirst text-5xl font-extrabold">{content.introText} </span>
-                <span className="textKoSM text-5xl font-extrabold"></span>
-                <span className="blinking-cursor-sm ">|</span>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.24em] text-patcolor">{content.greeting}</p>
+              <h1 className='inline-block min-h-[3.2em] max-w-full text-balance text-[2rem] font-extrabold leading-[1.1] text-ink drop-shadow-sm sm:text-5xl'>
+                <span className="textKoSMFirst font-extrabold">{content.introText} </span>
+                <span className="textKoSM font-extrabold text-patcolor"></span>
+                <span className="blinking-cursor-sm align-middle">|</span>
               </h1>
 
             </div>

@@ -482,9 +482,19 @@ export interface SiteSetting {
     id?: string | null;
   }[];
   /**
-   * Fallback images swapped in as the hero scrolls (used when Hero Animation Steps are empty).
+   * Fallback desktop images swapped in as the hero scrolls (used when Hero Animation Steps are empty).
    */
   heroImages?:
+    | {
+        image: string | Media;
+        alt?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Optional mobile-optimized hero images (smaller/lighter). Used on phones instead of the desktop hero images to improve performance. Falls back to the desktop hero image when empty.
+   */
+  heroImagesMobile?:
     | {
         image: string | Media;
         alt?: string | null;
@@ -513,9 +523,13 @@ export interface SiteSetting {
            */
           label: string;
           /**
-           * Image to show for this step (optional for first step if using initial image).
+           * Desktop image to show for this step (optional for first step if using initial image).
            */
           image?: (string | null) | Media;
+          /**
+           * Optional mobile-optimized image for this step (recommended: smaller dimensions/file size). Used on phones for smoother performance.
+           */
+          mobileImage?: (string | null) | Media;
           alt?: string | null;
           /**
            * When the role text changes (desktop, relative to the text trigger). Example: "+=3000%".
@@ -582,6 +596,13 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         alt?: T;
         id?: T;
       };
+  heroImagesMobile?:
+    | T
+    | {
+        image?: T;
+        alt?: T;
+        id?: T;
+      };
   heroAnimation?:
     | T
     | {
@@ -592,6 +613,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
           | {
               label?: T;
               image?: T;
+              mobileImage?: T;
               alt?: T;
               textStart?: T;
               textEnd?: T;
