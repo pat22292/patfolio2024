@@ -29,7 +29,14 @@ export default function RootLayout({
       <body suppressHydrationWarning={true} 
       // className={inter.className}
       className={`${inter.className} ${akshar.variable} antialiased`}
-      >{children}</body>
+      >
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{history.scrollRestoration='manual';window.scrollTo(0,0);}catch(e){}`,
+          }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

@@ -9,6 +9,9 @@ import TestAnimation from './testAnimation'
 
 export default function HomePage({ content }: { content: SiteContent }) {
   useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual'
+    }
     window.scrollTo(0, 0)
   }, [])
 

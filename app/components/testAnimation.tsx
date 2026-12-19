@@ -135,7 +135,7 @@ function ProjectSection({ project }: { project: ProjectContent }) {
   const isWide = project.layout === 'wide'
 
   return (
-    <section className="w-full overflow-hidden px-4 py-10 text-center sm:py-14">
+    <section className="w-full overflow-x-clip px-4 py-10 text-center sm:py-14">
       <div className="mx-auto flex w-full max-w-4xl flex-col items-center">
         <p className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-patcolor">Featured Work</p>
         <h2 className='mx-auto w-full max-w-4xl text-balance font-akshar text-3xl font-extrabold leading-tight text-ink sm:text-6xl'>{project.title}</h2>
@@ -145,14 +145,20 @@ function ProjectSection({ project }: { project: ProjectContent }) {
       {project.technologies.length > 0 ? (
         <div className='mt-6 grid origin-center grid-cols-2 items-center gap-3 px-4 opacity-90 sm:mx-auto sm:flex sm:max-w-max sm:flex-wrap sm:justify-center sm:gap-4 sm:px-6 lg:px-8'>
           {project.technologies.map((technology) => (
-            <Image
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
               key={`${project.id}-${technology.name}`}
               src={technology.url}
               width={200}
               height={200}
-              sizes="(max-width: 640px) 40vw, 160px"
               alt={technology.alt || technology.name}
+              loading="lazy"
+              decoding="async"
               className="mx-auto h-auto w-full max-w-[140px] opacity-70 grayscale transition duration-300 hover:opacity-100 hover:grayscale-0 sm:max-w-[160px]"
+              onError={(e) => {
+                // Hide broken tech logo instead of showing a broken-image icon.
+                e.currentTarget.style.display = 'none'
+              }}
             />
           ))}
         </div>
@@ -180,7 +186,7 @@ function ProjectSection({ project }: { project: ProjectContent }) {
       </div>
 
       {project.cta.url ? (
-        <div className={project.cta.variant === 'pill' ? 'z-20 flex items-center justify-center pb-24 sm:pb-64' : 'z-20 flex items-center justify-center px-2'}>
+        <div className={project.cta.variant === 'pill' ? 'relative z-30 mt-8 flex items-center justify-center pb-24 sm:mt-10 sm:pb-64' : 'relative z-30 mt-8 flex items-center justify-center px-2 sm:mt-10'}>
           <a href={project.cta.url}
             target="_blank" rel="noopener noreferrer">
             {project.cta.variant === 'logo' ? (
@@ -312,6 +318,12 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
 
   useGSAP(
     () => {
+      if (typeof window !== 'undefined') {
+        window.history.scrollRestoration = 'manual'
+        window.scrollTo(0, 0)
+        ScrollTrigger.clearScrollMemory()
+      }
+
       const mm = gsap.matchMedia()
 
       // Desktop hero (md and up). Guard by viewport so hidden mobile DOM doesn't get pinned.
@@ -687,36 +699,106 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
       })
 
       const galleries = gsap.utils.toArray<HTMLElement>('.project-gallery')
+      const cleanups: Array<() => void> = []
+
       galleries.forEach((gallery) => {
         const track = gallery.querySelector<HTMLElement>('.carousel, .carousel2')
         if (!track) return
 
         const getDistance = () => Math.max(0, track.scrollWidth - gallery.clientWidth)
-        if (getDistance() <= 8) return
+        let tween: gsap.core.Tween | undefined
 
-        gsap.fromTo(
-          track,
-          { x: 0 },
-          {
-            x: () => -getDistance(),
-            ease: 'none',
-            overwrite: 'auto',
-            scrollTrigger: {
-              trigger: gallery,
-              pin: true,
-              pinSpacing: true,
-              scrub: 1,
-              start: 'top top+=8%',
-              end: () => `+=${Math.max(window.innerHeight * 0.9, Math.round(getDistance() * 1.1))}`,
-              anticipatePin: 1,
-              invalidateOnRefresh: true,
-              fastScrollEnd: true,
+        const build = () => {
+          const distance = getDistance()
+
+          // Only pin/animate when there is real horizontal overflow.
+          // Pinning a non-overflowing gallery creates a blank pinned gap and can cover the CTA.
+          if (distance <= 8) {
+            if (tween) {
+              tween.scrollTrigger?.kill()
+              tween.kill()
+              tween = undefined
+            }
+            gsap.set(track, { x: 0, clearProps: 'transform' })
+            return
+          }
+
+          if (tween) {
+            tween.scrollTrigger?.refresh()
+            return
+          }
+
+          gsap.set(track, { x: 0 })
+          tween = gsap.fromTo(
+            track,
+            { x: 0 },
+            {
+              x: () => -getDistance(),
+              ease: 'none',
+              immediateRender: false,
+              scrollTrigger: {
+                trigger: gallery,
+                pin: true,
+                pinSpacing: true,
+                scrub: 1,
+                start: 'top top+=8%',
+                end: () => `+=${Math.max(window.innerHeight * 0.9, Math.round(getDistance() * 1.1))}`,
+                invalidateOnRefresh: true,
+                anticipatePin: 1,
+                onRefreshInit: () => {
+                  // Measure from the natural left edge.
+                  gsap.set(track, { x: 0 })
+                },
+              },
             },
-          },
-        )
+          )
+        }
+
+        // Ensure starting position is always the left edge.
+        gsap.set(track, { x: 0 })
+        build()
+
+        // First production load can measure before images settle; rebuild/refresh when they do.
+        let rafId = 0
+        const refresh = () => {
+          cancelAnimationFrame(rafId)
+          rafId = requestAnimationFrame(() => {
+            build()
+            ScrollTrigger.refresh()
+          })
+        }
+
+        const imgs = Array.from(track.querySelectorAll('img'))
+        imgs.forEach((img) => {
+          if (img.complete) return
+          img.addEventListener('load', refresh, { once: true })
+          img.addEventListener('error', refresh, { once: true })
+        })
+
+        // Observe size changes (handles late-loading images / responsive layout shifts).
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => refresh())
+          ro.observe(track)
+          ro.observe(gallery)
+          cleanups.push(() => ro.disconnect())
+        }
+
+        window.addEventListener('load', refresh, { once: true })
+        const t1 = window.setTimeout(refresh, 300)
+        cleanups.push(() => {
+          window.removeEventListener('load', refresh)
+          window.clearTimeout(t1)
+          cancelAnimationFrame(rafId)
+        })
       })
 
-      return () => mm.revert()
+      // Refresh after setup so pinned positions are calculated from top-of-page state.
+      ScrollTrigger.refresh()
+
+      return () => {
+        cleanups.forEach((fn) => fn())
+        mm.revert()
+      }
     },
     { scope: ref }
   );
