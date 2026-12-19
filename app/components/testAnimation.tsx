@@ -317,7 +317,7 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
   }, [])
 
   useGSAP(
-    () => {
+    (_context, contextSafe) => {
       if (typeof window !== 'undefined') {
         window.history.scrollRestoration = 'manual'
         window.scrollTo(0, 0)
@@ -709,91 +709,56 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
         let tween: gsap.core.Tween | undefined
 
         const build = () => {
+          if (tween) return
           const distance = getDistance()
-
-          // Only pin/animate when there is real horizontal overflow.
-          // Pinning a non-overflowing gallery creates a blank pinned gap and can cover the CTA.
           if (distance <= 8) {
-            if (tween) {
-              tween.scrollTrigger?.kill()
-              tween.kill()
-              tween = undefined
-            }
             gsap.set(track, { x: 0, clearProps: 'transform' })
             return
           }
 
-          if (tween) {
-            tween.scrollTrigger?.refresh()
-            return
-          }
-
           gsap.set(track, { x: 0 })
-          tween = gsap.fromTo(
-            track,
-            { x: 0 },
-            {
-              x: () => -getDistance(),
-              ease: 'none',
-              immediateRender: false,
-              scrollTrigger: {
-                trigger: gallery,
-                pin: true,
-                pinSpacing: true,
-                scrub: 1,
-                start: 'top top+=8%',
-                end: () => `+=${Math.max(window.innerHeight * 0.9, Math.round(getDistance() * 1.1))}`,
-                invalidateOnRefresh: true,
-                anticipatePin: 1,
-                onRefreshInit: () => {
-                  // Measure from the natural left edge.
-                  gsap.set(track, { x: 0 })
-                },
+          tween = gsap.to(track, {
+            x: () => -getDistance(),
+            ease: 'none',
+            immediateRender: false,
+            scrollTrigger: {
+              trigger: gallery,
+              pin: true,
+              pinSpacing: true,
+              scrub: 1,
+              start: 'top top+=8%',
+              end: () => `+=${Math.max(window.innerHeight * 0.9, Math.round(getDistance() * 1.1))}`,
+              invalidateOnRefresh: true,
+              anticipatePin: 1,
+              onRefreshInit: () => {
+                // Recalculate from the natural left edge.
+                gsap.set(track, { x: 0 })
               },
             },
-          )
-        }
-
-        // Ensure starting position is always the left edge.
-        gsap.set(track, { x: 0 })
-        build()
-
-        // First production load can measure before images settle; rebuild/refresh when they do.
-        let rafId = 0
-        const refresh = () => {
-          cancelAnimationFrame(rafId)
-          rafId = requestAnimationFrame(() => {
-            build()
-            ScrollTrigger.refresh()
           })
         }
 
-        const imgs = Array.from(track.querySelectorAll('img'))
-        imgs.forEach((img) => {
-          if (img.complete) return
-          img.addEventListener('load', refresh, { once: true })
-          img.addEventListener('error', refresh, { once: true })
-        })
+        build()
 
-        // Observe size changes (handles late-loading images / responsive layout shifts).
-        if (typeof ResizeObserver !== 'undefined') {
-          const ro = new ResizeObserver(() => refresh())
-          ro.observe(track)
-          ro.observe(gallery)
-          cleanups.push(() => ro.disconnect())
+        // First production load can measure before images settle. Retry only during
+        // initial top-of-page settle. Never refresh mid-scroll (can corrupt hero pins).
+        if (!tween) {
+          const onSettled = () => {
+            if (tween) return
+            build()
+            if (tween && window.scrollY < 10) ScrollTrigger.refresh()
+          }
+
+          window.addEventListener('load', onSettled, { once: true })
+          const t1 = window.setTimeout(onSettled, 300)
+          const t2 = window.setTimeout(onSettled, 1200)
+          cleanups.push(() => {
+            window.removeEventListener('load', onSettled)
+            window.clearTimeout(t1)
+            window.clearTimeout(t2)
+          })
         }
-
-        window.addEventListener('load', refresh, { once: true })
-        const t1 = window.setTimeout(refresh, 300)
-        cleanups.push(() => {
-          window.removeEventListener('load', refresh)
-          window.clearTimeout(t1)
-          cancelAnimationFrame(rafId)
-        })
       })
-
-      // Refresh after setup so pinned positions are calculated from top-of-page state.
-      ScrollTrigger.refresh()
 
       return () => {
         cleanups.forEach((fn) => fn())
