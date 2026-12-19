@@ -143,24 +143,42 @@ function ProjectSection({ project }: { project: ProjectContent }) {
       </div>
 
       {project.technologies.length > 0 ? (
-        <div className='mt-6 grid origin-center grid-cols-2 items-center gap-3 px-4 opacity-90 sm:mx-auto sm:flex sm:max-w-max sm:flex-wrap sm:justify-center sm:gap-4 sm:px-6 lg:px-8'>
-          {project.technologies.map((technology) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={`${project.id}-${technology.name}`}
-              src={technology.url}
-              width={200}
-              height={200}
-              alt={technology.alt || technology.name}
-              loading="lazy"
-              decoding="async"
-              className="mx-auto h-auto w-full max-w-[140px] opacity-70 grayscale transition duration-300 hover:opacity-100 hover:grayscale-0 sm:max-w-[160px]"
-              onError={(e) => {
-                // Hide broken tech logo instead of showing a broken-image icon.
-                e.currentTarget.style.display = 'none'
-              }}
-            />
-          ))}
+        <div className='mt-6 flex w-full flex-nowrap items-center justify-start gap-1 overflow-x-auto px-4 opacity-90 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-auto sm:w-auto sm:max-w-full sm:justify-center sm:gap-2 sm:overflow-visible sm:px-6 lg:px-8'>
+          {project.technologies.map((technology) => {
+            const name = (technology.name || '').toLowerCase()
+            const isTailwind = name.includes('tailwind')
+            return (
+              <div
+                key={`${project.id}-${technology.name}`}
+                className="relative flex h-14 w-[92px] shrink-0 items-center justify-center sm:h-16 sm:w-[128px]"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={technology.url}
+                  width={200}
+                  height={200}
+                  alt={technology.alt || technology.name}
+                  loading="lazy"
+                  decoding="async"
+                  className={`relative z-[1] mx-auto h-auto w-auto max-w-full object-contain opacity-70 grayscale transition duration-300 hover:opacity-100 hover:grayscale-0 ${isTailwind ? 'max-h-12 sm:max-h-14' : 'max-h-10 sm:max-h-12'}`}
+                  onLoad={(e) => {
+                    const skeleton = e.currentTarget.parentElement?.querySelector('[data-tech-skeleton]')
+                    if (skeleton) skeleton.classList.add('opacity-0')
+                  }}
+                  onError={(e) => {
+                    // Hide broken tech logo instead of showing a broken-image icon.
+                    const wrap = e.currentTarget.parentElement as HTMLElement | null
+                    if (wrap) wrap.style.display = 'none'
+                  }}
+                />
+                <div
+                  data-tech-skeleton
+                  className="pointer-events-none absolute inset-x-1 inset-y-2 animate-pulse rounded-md bg-slate-200/50 transition-opacity duration-300"
+                  aria-hidden="true"
+                />
+              </div>
+            )
+          })}
         </div>
       ) : null}
 
@@ -171,15 +189,22 @@ function ProjectSection({ project }: { project: ProjectContent }) {
               key={item.id}
               className={`panelo ${item.size === 'large' ? 'w-[78vw] sm:w-[min(72vw,900px)]' : 'w-[62vw] sm:w-[min(42vw,420px)]'} flex h-full shrink-0 items-center justify-center`}
             >
-              <Image
-                src={item.url}
-                width={item.width}
-                height={item.height}
-                sizes={item.size === 'large' ? '(max-width: 640px) 80vw, 72vw' : '(max-width: 640px) 64vw, 42vw'}
-                alt={item.alt}
-                className={`${galleryImageClass(project.layout, item.size)} h-auto w-auto max-w-full object-contain`}
-                loading="lazy"
-              />
+              <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-sm">
+                <Image
+                  src={item.url}
+                  width={item.width}
+                  height={item.height}
+                  sizes={item.size === 'large' ? '(max-width: 640px) 80vw, 72vw' : '(max-width: 640px) 64vw, 42vw'}
+                  alt={item.alt}
+                  className={`${galleryImageClass(project.layout, item.size)} relative z-[1] h-auto w-auto max-w-full object-contain`}
+                  loading="lazy"
+                  onLoad={(e) => {
+                    const skeleton = e.currentTarget.parentElement?.querySelector('[data-skeleton]')
+                    if (skeleton) skeleton.classList.add('opacity-0')
+                  }}
+                />
+                <div data-skeleton className="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-r from-slate-100/60 via-slate-200/50 to-slate-100/60 transition-opacity duration-300" aria-hidden="true" />
+              </div>
             </div>
           ))}
         </div>
@@ -307,11 +332,13 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
   useEffect(() => {
     const refresh = () => ScrollTrigger.refresh()
     const raf = window.requestAnimationFrame(refresh)
-    const timeout = window.setTimeout(refresh, 250)
+    const t1 = window.setTimeout(refresh, 250)
+    const t2 = window.setTimeout(refresh, 1000)
     window.addEventListener('load', refresh)
     return () => {
       window.cancelAnimationFrame(raf)
-      window.clearTimeout(timeout)
+      window.clearTimeout(t1)
+      window.clearTimeout(t2)
       window.removeEventListener('load', refresh)
     }
   }, [])
@@ -740,22 +767,27 @@ const TestAnimation = ({ content }: { content: SiteContent }) => {
 
         build()
 
-        // First production load can measure before images settle. Retry only during
-        // initial top-of-page settle. Never refresh mid-scroll (can corrupt hero pins).
+        // If images weren't laid out yet on first pass, retry after they load.
+        // Refresh only when safe (near top) to avoid corrupting hero pins mid-scroll.
         if (!tween) {
-          const onSettled = () => {
+          const retry = () => {
             if (tween) return
             build()
             if (tween && window.scrollY < 10) ScrollTrigger.refresh()
           }
 
-          window.addEventListener('load', onSettled, { once: true })
-          const t1 = window.setTimeout(onSettled, 300)
-          const t2 = window.setTimeout(onSettled, 1200)
+          const imgs = Array.from(track.querySelectorAll('img'))
+          imgs.forEach((img) => {
+            if (!img.complete) img.addEventListener('load', retry, { once: true })
+          })
+          window.addEventListener('load', retry, { once: true })
+          const t1 = window.setTimeout(retry, 300)
+          const t2 = window.setTimeout(retry, 1200)
           cleanups.push(() => {
-            window.removeEventListener('load', onSettled)
+            window.removeEventListener('load', retry)
             window.clearTimeout(t1)
             window.clearTimeout(t2)
+            imgs.forEach((img) => img.removeEventListener('load', retry))
           })
         }
       })
