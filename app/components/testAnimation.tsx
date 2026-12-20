@@ -122,16 +122,17 @@ function heroStepEndPx(step: HeroAnimationStep) {
 function galleryImageClass(layout: ProjectContent['layout'], size: GalleryItemContent['size']) {
   // Height-driven sizing: images fill the track height so they stay legible on
   // laptop screens (e.g. MacBook) regardless of how many gallery items exist.
-  // "small" renders a bit shorter than "large" to preserve the CMS size option.
+  // Width follows aspect ratio (w-auto) so portrait/square images don't sit in
+  // oversized boxes that look like padding. "small" renders shorter than "large".
   if (layout === 'wide') {
     return size === 'small'
-      ? 'max-h-[72%] sm:max-h-[76%]'
-      : 'max-h-full'
+      ? 'h-[76%] sm:h-[80%]'
+      : 'h-full'
   }
 
   return size === 'small'
-    ? 'max-h-[70%] sm:max-h-[74%]'
-    : 'max-h-full'
+    ? 'h-[74%] sm:h-[78%]'
+    : 'h-full'
 }
 
 function ProjectSection({ project }: { project: ProjectContent }) {
@@ -190,16 +191,16 @@ function ProjectSection({ project }: { project: ProjectContent }) {
           {project.gallery.map((item) => (
             <div
               key={item.id}
-              className={`panelo ${item.size === 'large' ? 'w-[min(84vw,960px)] sm:w-[min(72vw,960px)]' : 'w-[min(72vw,560px)] sm:w-[min(40vw,560px)]'} flex h-full shrink-0 items-center justify-center`}
+              className="panelo flex h-full shrink-0 items-center justify-center"
             >
-              <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-sm">
+              <div className="relative flex h-full max-w-[92vw] items-center justify-center overflow-hidden rounded-sm sm:max-w-[min(82vw,1200px)]">
                 <Image
                   src={item.url}
                   width={item.width}
                   height={item.height}
-                  sizes={item.size === 'large' ? '(max-width: 640px) 84vw, (max-width: 1280px) 72vw, 960px' : '(max-width: 640px) 72vw, (max-width: 1280px) 40vw, 560px'}
+                  sizes={item.size === 'large' ? '(max-width: 640px) 92vw, (max-width: 1280px) 82vw, 1200px' : '(max-width: 640px) 80vw, (max-width: 1280px) 50vw, 760px'}
                   alt={item.alt}
-                  className={`${galleryImageClass(project.layout, item.size)} relative z-[1] block h-auto w-auto max-h-full max-w-full object-contain`}
+                  className={`${galleryImageClass(project.layout, item.size)} relative z-[1] block w-auto max-h-full max-w-full object-contain`}
                   loading="lazy"
                   onLoad={(e) => {
                     const skeleton = e.currentTarget.parentElement?.querySelector('[data-skeleton]')
