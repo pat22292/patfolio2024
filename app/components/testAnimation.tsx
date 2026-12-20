@@ -120,15 +120,18 @@ function heroStepEndPx(step: HeroAnimationStep) {
 }
 
 function galleryImageClass(layout: ProjectContent['layout'], size: GalleryItemContent['size']) {
+  // Height-driven sizing: images fill the track height so they stay legible on
+  // laptop screens (e.g. MacBook) regardless of how many gallery items exist.
+  // "small" renders a bit shorter than "large" to preserve the CMS size option.
   if (layout === 'wide') {
     return size === 'small'
-      ? 'max-h-[42svh] sm:max-h-[60vh]'
-      : 'max-h-[52svh] sm:max-h-[72vh]'
+      ? 'max-h-[72%] sm:max-h-[76%]'
+      : 'max-h-full'
   }
 
   return size === 'small'
-    ? 'max-h-[40svh] sm:max-h-[56vh]'
-    : 'max-h-[52svh] sm:max-h-[72vh]'
+    ? 'max-h-[70%] sm:max-h-[74%]'
+    : 'max-h-full'
 }
 
 function ProjectSection({ project }: { project: ProjectContent }) {
@@ -187,16 +190,16 @@ function ProjectSection({ project }: { project: ProjectContent }) {
           {project.gallery.map((item) => (
             <div
               key={item.id}
-              className={`panelo ${item.size === 'large' ? 'w-[78vw] sm:w-[min(72vw,900px)]' : 'w-[62vw] sm:w-[min(42vw,420px)]'} flex h-full shrink-0 items-center justify-center`}
+              className={`panelo ${item.size === 'large' ? 'w-[min(84vw,960px)] sm:w-[min(72vw,960px)]' : 'w-[min(72vw,560px)] sm:w-[min(40vw,560px)]'} flex h-full shrink-0 items-center justify-center`}
             >
               <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-sm">
                 <Image
                   src={item.url}
                   width={item.width}
                   height={item.height}
-                  sizes={item.size === 'large' ? '(max-width: 640px) 80vw, 72vw' : '(max-width: 640px) 64vw, 42vw'}
+                  sizes={item.size === 'large' ? '(max-width: 640px) 84vw, (max-width: 1280px) 72vw, 960px' : '(max-width: 640px) 72vw, (max-width: 1280px) 40vw, 560px'}
                   alt={item.alt}
-                  className={`${galleryImageClass(project.layout, item.size)} relative z-[1] h-auto w-auto max-w-full object-contain`}
+                  className={`${galleryImageClass(project.layout, item.size)} relative z-[1] block h-auto w-auto max-h-full max-w-full object-contain`}
                   loading="lazy"
                   onLoad={(e) => {
                     const skeleton = e.currentTarget.parentElement?.querySelector('[data-skeleton]')
